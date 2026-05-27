@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Квиз по Матанализу</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+    <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+    <style>
+        body {
+            font-family: 'Nunito', sans-serif;
+            margin: 0;
+            padding: 0;
+            background-color: #ffffff;
+            display: flex;
+            justify-content: center;
+            height: 100vh;
+            color: #3c3c3c;
+        }
+        .app-container {
+            width: 100%;
+            max-width: 600px;
+            display: flex;
+            flex-direction: column;
+            padding: 20px;
+            box-sizing: border-box;
+        }
+        .header {
+            display: flex;
+            align-items: center;
+            margin-bottom: 30px;
+        }
+        .progress-bar-container {
+            flex-grow: 1;
+            background-color: #e5e5e5;
+            border-radius: 10px;
+            height: 16px;
+            overflow: hidden;
+        }
+        .progress-bar {
+            background-color: #58cc02;
+            height: 100%;
+            width: 0%;
+            border-radius: 10px;
+            transition: width 0.4s ease;
+        }
+        h2 {
+            font-size: 22px;
+            margin-bottom: 30px;
+            line-height: 1.4;
+            text-align: center;
+        }
+        .options {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            flex-grow: 1;
+        }
+        .option {
+            border: 2px solid #e5e5e5;
+            border-bottom-width: 4px;
+            border-radius: 16px;
+            padding: 18px;
+            font-size: 18px;
+            font-weight: bold;
+            cursor: pointer;
+            text-align: center;
+            transition: all 0.1s ease;
+            user-select: none;
+        }
+        .option:active {
+            border-bottom-width: 2px;
+            transform: translateY(2px);
+        }
+        .option.selected {
+            border-color: #84d8ff;
+            background-color: #ddf4ff;
+            color: #1cb0f6;
+        }
+        .option.correct {
+            border-color: #58cc02;
+            background-color: #d7ffb8;
+            color: #58a700;
+        }
+        .option.wrong {
+            border-color: #ea2b2b;
+            background-color: #ffdfe0;
+            color: #ea2b2b;
+        }
+        .hidden {
+            display: none !important;
+        }
+        #result-screen {
+            text-align: center;
+            flex-grow: 1;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+        }
+        .score-text {
+            font-size: 24px;
+            font-weight: bold;
+            color: #58cc02;
+            margin-bottom: 30px;
+        }
+        .btn {
+            width: 100%;
+            background-color: #58cc02;
+            color: white;
+            border: 0;
+            border-bottom: 4px solid #58a700;
+            border-radius: 16px;
+            padding: 16px;
+            font-size: 18px;
+            font-weight: bold;
+            text-transform: uppercase;
+            cursor: pointer;
+            transition: all 0.1s ease;
+            margin-top: 20px;
+        }
+        .btn:active {
+            border-bottom-width: 0px;
+            transform: translateY(4px);
+        }
+        .question-header {
+            text-align: center;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+        .formula-text {
+            font-size: 24px;
+            color: #1cb0f6;
+            margin-bottom: 20px;
+        }
+    </style>
+</head>
+<body>
+
+<div class="app-container">
+    <div class="header" id="header">
+        <div class="progress-bar-container">
+            <div class="progress-bar" id="progress-bar"></div>
+        </div>
+    </div>
+
+    <div id="quiz-screen">
+        <div class="question-header" id="question-header"></div>
+        <div class="options" id="options-container"></div>
+    </div>
+
+    <div id="result-screen" class="hidden">
+        <h2>Тест завершён!</h2>
+        <div class="score-text" id="score-text"></div>
+        <button class="btn" onclick="startGame()">Пройти заново</button>
+    </div>
+</div>
+
+<script>
+    window.onload = function() {
+        const baseData = [
+            {"concept": "Теорема Ферма", "description": "Производная во внутренней точке экстремума равна нулю"},
+            {"concept": "Теорема Ролля", "description": "Для функции с равными значениями на концах отрезка существует точка, где производная равна нулю"},
+            {"concept": "Теорема Лагранжа", "description": "Отношение приращения функции к приращению аргумента равно производной в промежуточной точке"},
+            {"concept": "Правило Лопиталя", "description": "Предел отношения функций равен пределу отношения их производных"},
+            {"concept": "Теорема Коши", "description": "Отношение приращений двух функций равно отношению их производных во внутренней точке"},
+            {"expression": "(x^\\alpha)'", "result": "\\alpha x^{\\alpha-1}"},
+            {"expression": "(\\sin x)'", "result": "\\cos x"},
+            {"expression": "(\\cos x)'", "result": "-\\sin x"},
+            {"expression": "(\\tan x)'", "result": "\\frac{1}{\\cos^2 x}"},
+            {"expression": "(\\cot x)'", "result": "-\\frac{1}{\\sin^2 x}"},
+            {"expression": "\\sin x \\sim ?", "result": "x \\ (x \\to 0)"},
+            {"expression": "\\tan x \\sim ?", "result": "x \\ (x \\to 0)"},
+            {"expression": "\\arcsin x \\sim ?", "result": "x \\ (x \\to 0)"},
+            {"expression": "\\arctan x \\sim ?", "result": "x \\ (x \\to 0)"},
+            {"expression": "1 - \\cos x \\sim ?", "result": "\\frac{x^2}{2} \\ (x \\to 0)"},
+            {"expression": "\\text{Касательная}", "result": "y = y_0 + f'(x_0)(x - x_0)"},
+            {"expression": "\\text{Нормаль}", "result": "y = y_0 - \\frac{1}{f'(x_0)}(x - x_0)"},
+            {"expression": "dy", "result": "f'(x)dx"},
+            {"expression": "\\sinh x", "result": "\\frac{e^x - e^{-x}}{2}"},
+            {"expression": "\\cosh x", "result": "\\frac{e^x + e^{-x}}{2}"},
+            {"expression": "\\tanh x", "result": "\\frac{e^x - e^{-x}}{e^x + e^{-x}}"},
+            {"expression": "\\coth x", "result": "\\frac{e^x + e^{-x}}{e^x - e^{-x}}"},
+            {"concept": "Четная функция", "description": "$f(-x) = f(x)$"},
+            {"concept": "Нечетная функция", "description": "$f(-x) = -f(x)$"},
+            {"expression": "\\int dx", "result": "x + C"},
+            {"expression": "\\int x^n dx", "result": "\\frac{x^{n+1}}{n+1} + C"},
+            {"expression": "\\int \\frac{dx}{x}", "result": "\\ln|x| + C"},
+            {"expression": "\\int e^x dx", "result": "e^x + C"},
+            {"expression": "\\int u \\, dv", "result": "uv - \\int v \\, du"}
+        ];
+
+        const generatedData = [];
+        for (let i = 2; i <= 35; i++) {
+            generatedData.push({"expression": `(x^{${i}})'`, "result": `${i}x^{${i-1}}`});
+            generatedData.push({"expression": `(\\sin(${i}x))'`, "result": `${i}\\cos(${i}x)`});
+            generatedData.push({"expression": `(\\cos(${i}x))'`, "result": `-${i}\\sin(${i}x)`});
+            generatedData.push({"expression": `\\int \\cos(${i}x) \\, dx`, "result": `\\frac{1}{${i}}\\sin(${i}x) + C`});
+        }
+
+        const allData = [...baseData, ...generatedData];
+        const totalQuestions = 15;
+        
+        let quizData = [];
+        let currentIndex = 0;
+        let score = 0;
+        let currentCorrectAnswer = '';
+        let isProcessing = false;
+
+        const questionHeader = document.getElementById('question-header');
+        const optionsContainer = document.getElementById('options-container');
+        const progressBar = document.getElementById('progress-bar');
+        const quizScreen = document.getElementById('quiz-screen');
+        const resultScreen = document.getElementById('result-screen');
+        const scoreText = document.getElementById('score-text');
+        const header = document.getElementById('header');
+
+        function shuffle(array) {
+            return array.sort(() => Math.random() - 0.5);
+        }
+
+        window.startGame = function() {
+            quizData = shuffle([...allData]).slice(0, totalQuestions);
+            currentIndex = 0;
+            score = 0;
+            isProcessing = false;
+            quizScreen.classList.remove('hidden');
+            resultScreen.classList.add('hidden');
+            header.classList.remove('hidden');
+            updateProgress(0);
+            loadQuestion();
+        }
+
+        function loadQuestion() {
+            const currentItem = quizData[currentIndex];
+            optionsContainer.innerHTML = '';
+            isProcessing = false;
+
+            let optionsList = [];
+
+            if (currentItem.concept) {
+                const isGuessConcept = Math.random() > 0.5;
+
+                if (isGuessConcept) {
+                    questionHeader.innerHTML = '<h2></h2>';
+                    let desc = currentItem.description.replace(/\$(.*?)\$/g, (m, f) => katex.renderToString(f));
+                    questionHeader.querySelector('h2').innerHTML = desc;
+                    currentCorrectAnswer = currentItem.concept;
+                    
+                    let wrongAnswers = allData
+                        .filter(d => d.concept && d.concept !== currentItem.concept)
+                        .map(d => d.concept);
+                    wrongAnswers = shuffle(wrongAnswers).slice(0, 3);
+                    optionsList = shuffle([currentCorrectAnswer, ...wrongAnswers]);
+                } else {
+                    questionHeader.innerHTML = `<h2>${currentItem.concept}</h2>`;
+                    currentCorrectAnswer = currentItem.description;
+
+                    let wrongAnswers = allData
+                        .filter(d => d.concept && d.description !== currentItem.description)
+                        .map(d => d.description);
+                    wrongAnswers = shuffle(wrongAnswers).slice(0, 3);
+                    optionsList = shuffle([currentCorrectAnswer, ...wrongAnswers]);
+                }
+            } else {
+                questionHeader.innerHTML = `<h2>Вычислите:</h2><div class="formula-text"></div>`;
+                katex.render(currentItem.expression, questionHeader.querySelector('.formula-text'), { displayMode: true });
+                currentCorrectAnswer = currentItem.result;
+
+                let wrongAnswers = allData
+                    .filter(d => d.expression && d.result !== currentItem.result)
+                    .map(d => d.result);
+                wrongAnswers = shuffle(wrongAnswers).slice(0, 3);
+                optionsList = shuffle([currentCorrectAnswer, ...wrongAnswers]);
+            }
+
+            optionsList.forEach(value => {
+                const div = document.createElement('div');
+                div.className = 'option';
+                div.dataset.value = value;
+                
+                if (currentItem.expression || value.includes('$') || value.includes('\\')) {
+                    let cleanValue = value.replace(/\$/g, '');
+                    try {
+                         katex.render(cleanValue, div);
+                    } catch(e) {
+                         div.textContent = value;
+                    }
+                } else {
+                    div.textContent = value;
+                }
+                
+                div.onclick = () => selectOption(div);
+                optionsContainer.appendChild(div);
+            });
+        }
+
+        function selectOption(div) {
+            if (isProcessing) return; 
+            isProcessing = true;
+            
+            div.classList.add('selected');
+
+            document.querySelectorAll('.option').forEach(el => {
+                if (el.dataset.value === currentCorrectAnswer) {
+                    el.classList.add('correct');
+                }
+                const isWrongSelected = el.classList.contains('selected') && el.dataset.value !== currentCorrectAnswer;
+                if (isWrongSelected) {
+                    el.classList.add('wrong');
+                }
+            });
+
+            if (div.dataset.value === currentCorrectAnswer) {
+                score++;
+            }
+
+            updateProgress(((currentIndex + 1) / totalQuestions) * 100);
+            
+            setTimeout(() => {
+                currentIndex++;
+                if (currentIndex < totalQuestions) {
+                    loadQuestion();
+                } else {
+                    showResults();
+                }
+            }, 1500);
+        }
+
+        function updateProgress(value) {
+            progressBar.style.width = `${value}%`;
+        }
+
+        function showResults() {
+            quizScreen.classList.add('hidden');
+            header.classList.add('hidden');
+            resultScreen.classList.remove('hidden');
+            scoreText.textContent = `Результат: ${score} из ${totalQuestions}`;
+        }
+
+        startGame();
+    };
+</script>
+</body>
+</html>
